@@ -61,6 +61,22 @@ _WORD = r"[\w\u3099\u309a]+"
 _TOKEN = re.compile(rf"{_WORD}(?:['\u2019\u2018`\u2010\u2011-]{_WORD})*|\n|[^\s]")
 
 
+# Markdown that would otherwise hide which words sit next to each other.
+_MARKDOWN_LINK = re.compile(
+    r"!?\[([^\[\]]*)\]"  # [text]
+    r"\((?:[^()\s]|\([^()\s]*\))*(?:\s+\"[^\"\n]*\")?\)"  # (url "title")
+)
+_MARKDOWN_EMPHASIS = re.compile(r"\*+|~~|(?<![^\W_])_+|_+(?![^\W_])")
+
+
+def _plain_text(text: str) -> str:
+    """The text as a reader sees it, for matching only.
+
+    Passages themselves are never changed, so quotes still trace exactly.
+    """
+    return _MARKDOWN_EMPHASIS.sub("", _MARKDOWN_LINK.sub(r"\1", text))
+
+
 class _Token(NamedTuple):
     key: str  # lower case, without accents, apostrophes or hyphens
     is_word: bool
@@ -69,7 +85,7 @@ class _Token(NamedTuple):
 
 
 def _tokens(text: str) -> list[_Token]:
-    decomposed = unicodedata.normalize("NFKD", text)
+    decomposed = unicodedata.normalize("NFKD", _plain_text(text))
     # Only Latin accents are removed; marks in other scripts carry meaning.
     stripped = "".join(c for c in decomposed if not "\u0300" <= c <= "\u036f")
     tokens = []

@@ -834,6 +834,50 @@ def test_full_name_matches(text: str, name: str) -> None:
     assert mentions(text, name)
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Visit [Kyoto Tower](https://example.com/k) Hotel.",
+        "Visit [Kyoto Tower Hotel](https://example.com/k).",
+        "Visit [Kyoto Tower](https://example.com/a_(b)) [Hotel](https://x.example.com).",
+        'Visit [Kyoto Tower](https://example.com "Kyoto, Tower") Hotel.',
+        "Visit **Kyoto Tower** Hotel.",
+        "Visit __Kyoto Tower__ Hotel.",
+        "Visit _Kyoto Tower_ hotel.",
+        "Visit ***Kyoto*** Tower Hotel.",
+        "Visit ~~Kyoto Tower~~ Hotel.",
+        "**New** [Kyoto Tower](https://example.com/k) opens soon.",
+    ],
+)
+def test_markdown_does_not_hide_a_longer_name(text: str) -> None:
+    assert not mentions(text, "Kyoto Tower")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Visit [Kyoto Tower](https://example.com/k).",
+        "Visit **Kyoto Tower**, a landmark.",
+        "## **Kyoto Tower**\n\nHotel guests like it.",
+        "* Kyoto Tower\n* Hotel Example",
+        "![Kyoto Tower](https://example.com/i.jpg)",
+        "[Kyoto](https://example.com) **Tower** offers views.",
+    ],
+)
+def test_markdown_full_name_matches(text: str) -> None:
+    assert mentions(text, "Kyoto Tower")
+
+
+def test_markdown_alias_links_are_understood() -> None:
+    text = "**[Kinkaku-ji](https://example.com/k)**, also known as _Golden Pavilion_."
+
+    assert alias_is_linked("Kinkaku-ji", "Golden Pavilion", text, explicit_only=True)
+
+
+def test_underscores_inside_a_word_are_kept() -> None:
+    assert not mentions("See kyoto_tower_hotel.jpg", "Kyoto Tower")
+
+
 def test_longer_names_are_not_merged_or_linked() -> None:
     assert not same_attraction("Kyoto Tower", [], "Kyoto Tower Hotel", [], [])
     assert not alias_is_linked(
