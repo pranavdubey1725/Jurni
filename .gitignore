@@ -10,6 +10,7 @@ __pycache__/
 .venv/
 .pytest_cache/
 .ruff_cache/
+.jurni_cache/
 *.egg-info/
 dist/
 build/
